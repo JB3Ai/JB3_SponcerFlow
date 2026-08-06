@@ -1,0 +1,6 @@
+{
+  "name": "SponsorFlow",
+  "description": "Sponsorship outreach CRM and email sequencer for sponsor@jb3ai.com with Gmail integration, traffic-light pipeline board, and automated reply detection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
