@@ -12,7 +12,11 @@ import {
   Frown, 
   Clock, 
   Mail,
-  User
+  User,
+  Zap,
+  XCircle,
+  CornerUpRight,
+  FileText
 } from 'lucide-react';
 
 interface InboxZeroViewProps {
@@ -55,6 +59,30 @@ export const InboxZeroView: React.FC<InboxZeroViewProps> = ({
         .replace(/{{my_calendly_link}}/g, 'https://calendly.com/sponsor-jb3ai/15min');
       setCustomReplyText(body);
     }
+  };
+
+  const handleQuickResponse = (type: 'meeting' | 'decline' | 'forward' | 'proposal') => {
+    if (!activeContact) return;
+    const firstName = activeContact.name.split(' ')[0] || activeContact.name;
+    const company = activeContact.company || 'your organization';
+    const program = activeContact.program || 'sponsorship';
+
+    let text = '';
+    switch (type) {
+      case 'meeting':
+        text = `Hi ${firstName},\n\nThanks for reaching out! We are excited about the possibilities with ${company} for ${program}.\n\nWould you have 15 minutes for a quick intro call next week? You can pick a convenient time directly on my calendar here:\nhttps://calendly.com/sponsor-jb3ai/15min\n\nLooking forward to speaking soon!\n\nBest regards,\nSponsorship Team`;
+        break;
+      case 'decline':
+        text = `Hi ${firstName},\n\nThank you for reaching out regarding ${program} at ${company}.\n\nAfter carefully reviewing our current grant & sponsorship allocation, we don't have available capacity for new commitments this quarter. We really appreciate your work and hope to keep in touch for future cycles.\n\nBest regards,\nSponsorship Team`;
+        break;
+      case 'forward':
+        text = `Hi ${firstName},\n\nThanks for your message regarding ${program}.\n\nI have forwarded your proposal and contact details to our Partnerships Lead & Sponsorship Manager for internal review. Someone from our team will follow up with you shortly.\n\nBest regards,\nSponsorship Team`;
+        break;
+      case 'proposal':
+        text = `Hi ${firstName},\n\nThanks for reaching out! Could you please send over a detailed sponsorship deck or prospectus for ${program} at ${company}?\n\nOnce received, I'll review it with our selection committee.\n\nBest regards,\nSponsorship Team`;
+        break;
+    }
+    setCustomReplyText(text);
   };
 
   const renderSentimentBadge = (sentiment?: Sentiment) => {
@@ -219,7 +247,7 @@ export const InboxZeroView: React.FC<InboxZeroViewProps> = ({
 
           {/* Response Quick Composer */}
           <div className="p-4 bg-slate-900 border-t border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-400" />
                 <span className="text-xs font-bold text-slate-200">Reply Composer</span>
@@ -242,6 +270,50 @@ export const InboxZeroView: React.FC<InboxZeroViewProps> = ({
                     ))}
                 </select>
               </div>
+            </div>
+
+            {/* Quick Response Actions Row */}
+            <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 flex items-center gap-1">
+                <Zap className="w-3.5 h-3.5 text-amber-400" />
+                Quick Actions:
+              </span>
+
+              <button
+                onClick={() => handleQuickResponse('meeting')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 hover:border-emerald-500/60 transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
+                title="Pre-populate response with Calendly scheduling link"
+              >
+                <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Request Meeting</span>
+              </button>
+
+              <button
+                onClick={() => handleQuickResponse('decline')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-300 border border-rose-500/30 hover:bg-rose-500/20 hover:border-rose-500/60 transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
+                title="Pre-populate polite decline email"
+              >
+                <XCircle className="w-3.5 h-3.5 text-rose-400" />
+                <span>Decline Politely</span>
+              </button>
+
+              <button
+                onClick={() => handleQuickResponse('forward')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/20 hover:border-indigo-500/60 transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
+                title="Pre-populate message noting internal escalation to manager"
+              >
+                <CornerUpRight className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Forward to Manager</span>
+              </button>
+
+              <button
+                onClick={() => handleQuickResponse('proposal')}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 hover:border-amber-500/60 transition-all flex items-center gap-1.5 shadow-sm active:scale-95"
+                title="Pre-populate request for prospectus / deck"
+              >
+                <FileText className="w-3.5 h-3.5 text-amber-400" />
+                <span>Request Deck</span>
+              </button>
             </div>
 
             <textarea

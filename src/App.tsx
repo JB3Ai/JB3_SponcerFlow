@@ -484,6 +484,7 @@ export default function App() {
         onClose={() => setIsImportModalOpen(false)}
         existingContacts={contacts}
         onImportContacts={handleImportContacts}
+        accessToken={accessToken}
       />
 
       <DailyBriefModal

@@ -11,7 +11,12 @@ import {
   Calendar, 
   Sparkles, 
   CheckCircle2, 
-  ArrowRight 
+  ArrowRight,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Inbox,
+  ShieldCheck,
+  MessageSquare
 } from 'lucide-react';
 
 interface ThreadDetailModalProps {
@@ -58,6 +63,19 @@ export const ThreadDetailModal: React.FC<ThreadDetailModalProps> = ({
       onSendEmailInThread(thread.id, selectedTemplateId, composerText);
       setComposerText('');
     }
+  };
+
+  // Chronological sort of interaction history
+  const sortedHistory = [...thread.history].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
+
+  const formatDate = (isoString: string) => {
+    const d = new Date(isoString);
+    return {
+      dateStr: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
+      timeStr: d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }),
+    };
   };
 
   return (
@@ -161,38 +179,113 @@ export const ThreadDetailModal: React.FC<ThreadDetailModalProps> = ({
 
           {/* Right History & Composer */}
           <div className="flex-1 flex flex-col bg-slate-900/50 overflow-y-auto">
-            {/* Timeline */}
-            <div className="flex-1 p-5 space-y-3 overflow-y-auto">
-              <h4 className="font-bold text-xs text-slate-400 uppercase tracking-wider mb-2">
-                Thread Message Timeline ({thread.history.length})
-              </h4>
+            {/* Visual Vertical Timeline */}
+            <div className="flex-1 p-6 overflow-y-auto space-y-6">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-indigo-400" />
+                  <h4 className="font-bold text-xs text-slate-200 uppercase tracking-wider">
+                    Interaction Timeline ({sortedHistory.length} messages)
+                  </h4>
+                </div>
+                <span className="text-[11px] font-mono text-slate-400">
+                  Chronological Order
+                </span>
+              </div>
 
-              {thread.history.length === 0 ? (
-                <div className="py-8 text-center text-slate-500 text-xs italic">
-                  No messages sent yet. Use composer below to queue or send initial outreach.
+              {sortedHistory.length === 0 ? (
+                <div className="py-12 text-center space-y-2">
+                  <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center mx-auto text-slate-500">
+                    <MessageSquare className="w-5 h-5" />
+                  </div>
+                  <p className="text-xs text-slate-400">No email interactions logged yet for this thread.</p>
+                  <p className="text-[11px] text-slate-500">Use the quick composer below to send or queue outreach.</p>
                 </div>
               ) : (
-                thread.history.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`p-3.5 rounded-xl border text-xs leading-relaxed ${
-                      msg.direction === 'outbound'
-                        ? 'bg-indigo-950/30 border-indigo-800/40 text-indigo-100'
-                        : 'bg-slate-950 border-slate-800 text-slate-200'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-800/60 pb-1.5 mb-2 text-[11px]">
-                      <span className="font-bold text-slate-300">
-                        {msg.direction === 'outbound' ? 'Outbound: sponsor@jb3ai.com' : `Inbound: ${msg.sender}`}
-                      </span>
-                      <span className="text-slate-500 font-mono">
-                        {new Date(msg.timestamp).toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="font-semibold text-indigo-300 mb-1">{msg.subject}</div>
-                    <p className="whitespace-pre-wrap text-slate-300">{msg.body}</p>
+                <div className="relative pl-6 space-y-8 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-800">
+                  {/* Timeline Start Node */}
+                  <div className="relative flex items-center gap-3 text-[11px] text-slate-500">
+                    <div className="absolute -left-6 top-0 w-3 h-3 rounded-full bg-slate-700 border-2 border-slate-900" />
+                    <span>Outreach thread initialized for {contact.company}</span>
                   </div>
-                ))
+
+                  {sortedHistory.map((msg, index) => {
+                    const isOutbound = msg.direction === 'outbound';
+                    const { dateStr, timeStr } = formatDate(msg.timestamp);
+
+                    return (
+                      <div key={msg.id || index} className="relative group">
+                        {/* Timeline Node Badge */}
+                        <div
+                          className={`absolute -left-8 top-1.5 w-6 h-6 rounded-full flex items-center justify-center text-white border-2 border-slate-900 shadow-md ${
+                            isOutbound
+                              ? 'bg-indigo-600 text-indigo-100 ring-2 ring-indigo-500/20'
+                              : 'bg-emerald-600 text-emerald-100 ring-2 ring-emerald-500/20'
+                          }`}
+                        >
+                          {isOutbound ? (
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          ) : (
+                            <ArrowDownLeft className="w-3.5 h-3.5" />
+                          )}
+                        </div>
+
+                        {/* Event Card */}
+                        <div
+                          className={`rounded-2xl border p-4 text-xs space-y-2 transition-all shadow-lg ${
+                            isOutbound
+                              ? 'bg-slate-900/90 border-indigo-900/50 hover:border-indigo-700/60'
+                              : 'bg-emerald-950/20 border-emerald-900/50 hover:border-emerald-700/60'
+                          }`}
+                        >
+                          {/* Card Header */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] tracking-wide uppercase ${
+                                  isOutbound
+                                    ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                                    : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                                }`}
+                              >
+                                {isOutbound ? 'Outbound' : 'Inbound Reply'}
+                              </span>
+                              <span className="font-bold text-slate-200">
+                                {isOutbound ? `From: ${msg.sender}` : `From: ${msg.sender}`}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
+                              <span>{dateStr}</span>
+                              <span>•</span>
+                              <span>{timeStr}</span>
+                            </div>
+                          </div>
+
+                          {/* Subject */}
+                          <div className="font-semibold text-indigo-300 text-xs flex items-center gap-1.5">
+                            <span>Subject:</span>
+                            <span className="text-slate-100">{msg.subject}</span>
+                          </div>
+
+                          {/* Message Body */}
+                          <p className="whitespace-pre-wrap text-slate-300 leading-relaxed bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 font-sans text-xs">
+                            {msg.body}
+                          </p>
+
+                          {/* Card Footer Info */}
+                          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 font-mono">
+                            <span className="flex items-center gap-1">
+                              <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                              {isOutbound ? 'Sent via Workspace Gmail API' : 'Received via Inbox Sync'}
+                            </span>
+                            <span>Recipient: {msg.recipient}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
 
