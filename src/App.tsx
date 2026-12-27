@@ -1,29 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
-import { 
-  Contact, 
-  Template, 
-  Campaign, 
-  Thread, 
-  QueueItem, 
-  ThreadStatus, 
-  SuggestedActionType 
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import {
+  Contact,
+  Template,
+  Campaign,
+  Thread,
+  QueueItem,
+  ThreadStatus,
+  SuggestedActionType,
 } from './types';
-import { 
-  initialContacts, 
-  initialTemplates, 
-  initialCampaign, 
-  initialThreads 
+import {
+  initialContacts,
+  initialTemplates,
+  initialCampaign,
+  initialThreads,
 } from './data/mockData';
-import { 
-  initAuth, 
-  googleSignIn, 
-  logout, 
-  getAccessToken 
+import {
+  initAuth,
+  googleSignIn,
+  logout,
 } from './lib/auth';
-import { 
-  sendGmailEmail, 
-  checkInboxForReplies 
+import {
+  sendGmailEmail,
+  checkInboxForReplies,
 } from './lib/gmail';
 
 import { Header } from './components/Header';
@@ -37,6 +37,7 @@ import { ContactImportModal } from './components/ContactImportModal';
 import { ThreadDetailModal } from './components/ThreadDetailModal';
 import { DailyBriefModal } from './components/DailyBriefModal';
 import { SendConfirmationModal } from './components/SendConfirmationModal';
+import { TAB_TRANSITION } from './components/MotionPrimitives';
 
 export default function App() {
   // Main Application State
@@ -57,7 +58,7 @@ export default function App() {
     return saved ? JSON.parse(saved) : initialThreads;
   });
 
-  const [queueItems, setQueueItems] = useState<QueueItem[]>([]);
+  const [queueItems] = useState<QueueItem[]>([]);
 
   // Auth & Gmail API State
   const [user, setUser] = useState<User | null>(null);
@@ -87,6 +88,11 @@ export default function App() {
     subject: '',
     bodyText: '',
   });
+
+  // Keep selectedDetailThread in sync if its status changes inside the modal
+  const currentDetailThread = selectedDetailThread
+    ? threads.find((t) => t.id === selectedDetailThread.id) || selectedDetailThread
+    : null;
 
   // Save to local storage on state updates
   useEffect(() => {
@@ -271,7 +277,7 @@ export default function App() {
 
     const tpl = templates.find((t) => t.id === (templateId || thread.suggested_template_id || 't1'));
 
-    let subject = tpl
+    const subject = tpl
       ? tpl.subject_line
           .replace(/{{first_name}}/g, contact.name.split(' ')[0])
           .replace(/{{company}}/g, contact.company)
@@ -390,133 +396,146 @@ export default function App() {
   const followupsCount = threads.filter((t) => t.status === 'waiting' && t.sentiment === 'needs-follow-up').length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
-      {/* Navbar Header */}
-      <Header
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        user={user}
-        accessToken={accessToken}
-        onLogin={handleLogin}
-        onLogout={handleLogout}
-        onSyncInbox={() => handleSyncInbox()}
-        isSyncing={isSyncing}
-        onOpenDailyBrief={() => setIsDailyBriefOpen(true)}
-        repliesCount={repliesCount}
-        followupsCount={followupsCount}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-slate-950/60 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+        {/* Navbar Header */}
+        <Header
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          user={user}
+          accessToken={accessToken}
+          onLogin={handleLogin}
+          onLogout={handleLogout}
+          onSyncInbox={() => handleSyncInbox()}
+          isSyncing={isSyncing}
+          onOpenDailyBrief={() => setIsDailyBriefOpen(true)}
+          repliesCount={repliesCount}
+          followupsCount={followupsCount}
+        />
 
-      {/* Main Tab Content */}
-      <main className="flex-1 flex overflow-hidden">
-        {activeTab === 'board' && (
-          <div className="flex-1 flex overflow-hidden">
-            <div className="flex-1 overflow-hidden">
-              <TrafficLightBoard
-                threads={threads}
-                contacts={contacts}
-                templates={templates}
-                onUpdateThreadStatus={handleUpdateThreadStatus}
-                onSendEmailNow={(thId, tplId, body) => requestSendConfirmation(thId, tplId, body)}
-                onOpenThreadDetail={(th) => setSelectedDetailThread(th)}
-                onOpenImportModal={() => setIsImportModalOpen(true)}
-              />
-            </div>
+        {/* Main Tab Content with Smooth Animated Transitions */}
+        <main className="flex-1 flex overflow-hidden relative">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={TAB_TRANSITION}
+              className="flex-1 flex overflow-hidden w-full"
+            >
+              {activeTab === 'board' && (
+                <div className="flex-1 flex overflow-hidden w-full">
+                  <div className="flex-1 overflow-hidden">
+                    <TrafficLightBoard
+                      threads={threads}
+                      contacts={contacts}
+                      templates={templates}
+                      onUpdateThreadStatus={handleUpdateThreadStatus}
+                      onSendEmailNow={(thId, tplId, body) => requestSendConfirmation(thId, tplId, body)}
+                      onOpenThreadDetail={(th) => setSelectedDetailThread(th)}
+                      onOpenImportModal={() => setIsImportModalOpen(true)}
+                    />
+                  </div>
 
-            <div className="hidden lg:block">
-              <OptimalWorkflowSidebar
-                threads={threads}
-                contacts={contacts}
-                templates={templates}
-                onExecuteAction={(thId, tplId) => requestSendConfirmation(thId, tplId)}
-                onSnoozeThread={handleSnoozeThread}
-                onCloseThread={handleCloseThread}
-              />
-            </div>
-          </div>
-        )}
+                  <div className="hidden lg:block">
+                    <OptimalWorkflowSidebar
+                      threads={threads}
+                      contacts={contacts}
+                      templates={templates}
+                      onExecuteAction={(thId, tplId) => requestSendConfirmation(thId, tplId)}
+                      onSnoozeThread={handleSnoozeThread}
+                      onCloseThread={handleCloseThread}
+                    />
+                  </div>
+                </div>
+              )}
 
-        {activeTab === 'inbox' && (
-          <InboxZeroView
-            threads={threads}
-            contacts={contacts}
-            templates={templates}
-            onReplyToContact={(thId, replyText, markMeetingBooked) =>
-              requestSendConfirmation(thId, undefined, replyText, markMeetingBooked)
-            }
-            onOpenThreadDetail={(th) => setSelectedDetailThread(th)}
-          />
-        )}
+              {activeTab === 'inbox' && (
+                <InboxZeroView
+                  threads={threads}
+                  contacts={contacts}
+                  templates={templates}
+                  onReplyToContact={(thId, replyText, markMeetingBooked) =>
+                    requestSendConfirmation(thId, undefined, replyText, markMeetingBooked)
+                  }
+                  onOpenThreadDetail={(th) => setSelectedDetailThread(th)}
+                />
+              )}
 
-        {activeTab === 'templates' && (
-          <TemplateManager
-            templates={templates}
-            onSaveTemplate={handleSaveTemplate}
-            onDeleteTemplate={handleDeleteTemplate}
-          />
-        )}
+              {activeTab === 'templates' && (
+                <TemplateManager
+                  templates={templates}
+                  onSaveTemplate={handleSaveTemplate}
+                  onDeleteTemplate={handleDeleteTemplate}
+                />
+              )}
 
-        {activeTab === 'contacts' && (
-          <ContactManager
-            contacts={contacts}
-            onOpenImportModal={() => setIsImportModalOpen(true)}
-            onDeleteContact={handleDeleteContact}
-          />
-        )}
+              {activeTab === 'contacts' && (
+                <ContactManager
+                  contacts={contacts}
+                  onOpenImportModal={() => setIsImportModalOpen(true)}
+                  onDeleteContact={handleDeleteContact}
+                />
+              )}
 
-        {activeTab === 'campaigns' && (
-          <CampaignSequencer
-            campaign={campaign}
-            threads={threads}
-            contacts={contacts}
-            queueItems={queueItems}
-            onToggleCampaignStatus={(st) => setCampaign((prev) => ({ ...prev, status: st }))}
-            onUpdateThrottle={(thr, del) =>
-              setCampaign((prev) => ({ ...prev, throttle_per_hour: thr, random_delay_range: del }))
-            }
-            onProcessQueueStep={handleProcessNextQueueStep}
-          />
-        )}
-      </main>
+              {activeTab === 'campaigns' && (
+                <CampaignSequencer
+                  campaign={campaign}
+                  threads={threads}
+                  contacts={contacts}
+                  queueItems={queueItems}
+                  onToggleCampaignStatus={(st) => setCampaign((prev) => ({ ...prev, status: st }))}
+                  onUpdateThrottle={(thr, del) =>
+                    setCampaign((prev) => ({ ...prev, throttle_per_hour: thr, random_delay_range: del }))
+                  }
+                  onProcessQueueStep={handleProcessNextQueueStep}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
 
-      {/* Modals & Dialogs */}
-      <ContactImportModal
-        isOpen={isImportModalOpen}
-        onClose={() => setIsImportModalOpen(false)}
-        existingContacts={contacts}
-        onImportContacts={handleImportContacts}
-        accessToken={accessToken}
-      />
+        {/* Modals & Dialogs */}
+        <ContactImportModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          existingContacts={contacts}
+          onImportContacts={handleImportContacts}
+          accessToken={accessToken}
+        />
 
-      <DailyBriefModal
-        isOpen={isDailyBriefOpen}
-        onClose={() => setIsDailyBriefOpen(false)}
-        threads={threads}
-        contacts={contacts}
-        onOpenInbox={() => setActiveTab('inbox')}
-        onBatchExecuteFollowups={handleBatchExecuteFollowups}
-      />
+        <DailyBriefModal
+          isOpen={isDailyBriefOpen}
+          onClose={() => setIsDailyBriefOpen(false)}
+          threads={threads}
+          contacts={contacts}
+          onOpenInbox={() => setActiveTab('inbox')}
+          onBatchExecuteFollowups={handleBatchExecuteFollowups}
+        />
 
-      <ThreadDetailModal
-        thread={selectedDetailThread}
-        onClose={() => setSelectedDetailThread(null)}
-        contacts={contacts}
-        templates={templates}
-        onUpdateStatus={handleUpdateThreadStatus}
-        onSendEmailInThread={(thId, tplId, body) => {
-          setSelectedDetailThread(null);
-          requestSendConfirmation(thId, tplId, body);
-        }}
-      />
+        <ThreadDetailModal
+          thread={currentDetailThread}
+          onClose={() => setSelectedDetailThread(null)}
+          contacts={contacts}
+          templates={templates}
+          onUpdateStatus={handleUpdateThreadStatus}
+          onSendEmailInThread={(thId, tplId, body) => {
+            setSelectedDetailThread(null);
+            requestSendConfirmation(thId, tplId, body);
+          }}
+        />
 
-      <SendConfirmationModal
-        isOpen={confirmConfig.isOpen}
-        onClose={() => setConfirmConfig((prev) => ({ ...prev, isOpen: false }))}
-        onConfirm={executeConfirmedSend}
-        title="Confirm Gmail Outreach Dispatch"
-        recipientEmail={confirmConfig.recipientEmail}
-        subject={confirmConfig.subject}
-        bodySnippet={confirmConfig.bodyText}
-      />
-    </div>
+        <SendConfirmationModal
+          isOpen={confirmConfig.isOpen}
+          onClose={() => setConfirmConfig((prev) => ({ ...prev, isOpen: false }))}
+          onConfirm={executeConfirmedSend}
+          title="Confirm Gmail Outreach Dispatch"
+          recipientEmail={confirmConfig.recipientEmail}
+          subject={confirmConfig.subject}
+          bodySnippet={confirmConfig.bodyText}
+        />
+      </div>
+    </MotionConfig>
   );
 }

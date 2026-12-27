@@ -13,6 +13,8 @@ import {
   RefreshCw,
   FileText
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ModalShell, SMOOTH_EASE } from './MotionPrimitives';
 
 interface ContactImportModalProps {
   isOpen: boolean;
@@ -50,8 +52,6 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
   const [selectedTag, setSelectedTag] = useState<Tag>('corporate');
   const [customLanguage, setCustomLanguage] = useState('');
   const [customTier, setCustomTier] = useState('');
-
-  if (!isOpen) return null;
 
   // Smart CSV & Google Sheets Parser
   const parseCSVToContacts = (csvString: string): Omit<Contact, 'id' | 'created_at'>[] => {
@@ -355,70 +355,76 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden text-slate-100 flex flex-col max-h-[90vh]">
-        {/* Modal Header */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              <Upload className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-white">Import Contacts</h3>
-              <p className="text-xs text-slate-400">Import Google Sheets, CSV files, or text lists into SponsorFlow</p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      maxWidthClass="max-w-2xl"
+      accentGlowClass="via-indigo-400/80"
+    >
+      {/* Modal Header */}
+      <div className="p-4 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/90 shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/25 glow-indigo-sm">
+            <Upload className="w-4 h-4" />
           </div>
-          <button
-            onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div>
+            <h3 className="font-bold text-sm text-white">Import Contacts</h3>
+            <p className="text-xs text-slate-400">Import Google Sheets, CSV files, or text lists into SponsorFlow</p>
+          </div>
         </div>
+        <button
+          onClick={onClose}
+          aria-label="Close Import Modal"
+          className="p-1 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-slate-800/80 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Import Mode Tabs */}
-        <div className="flex border-b border-slate-800 bg-slate-950/60 px-4 pt-2 gap-2 text-xs font-semibold">
-          <button
-            onClick={() => setActiveTab('sheets_csv')}
-            className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-all ${
-              activeTab === 'sheets_csv'
-                ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
+      {/* Import Mode Tabs with Sliding Glowing Underline */}
+      <div className="flex border-b border-slate-800/80 bg-slate-950/60 px-4 pt-2 gap-1 text-xs font-semibold shrink-0">
+        {(
+          [
+            { key: 'sheets_csv', label: 'Google Sheets & CSV', icon: FileSpreadsheet },
+            { key: 'paste', label: 'Copy-Paste Text', icon: Clipboard },
+            { key: 'manual', label: 'Manual Form', icon: UserPlus },
+          ] as const
+        ).map(({ key, label, icon: Icon }) => {
+          const isActive = activeTab === key;
+          return (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`relative pb-2.5 px-3 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isActive ? 'text-indigo-300' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="import-modal-tab-underline"
+                  transition={{ duration: 0.24, ease: SMOOTH_EASE }}
+                  className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-indigo-400 shadow-[0_0_12px_rgba(129,140,248,0.85)]"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Modal Content Area */}
+      <div className="p-5 flex-1 overflow-y-auto space-y-4">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: SMOOTH_EASE }}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Google Sheets & CSV</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('paste')}
-            className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-all ${
-              activeTab === 'paste'
-                ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Clipboard className="w-3.5 h-3.5" />
-            <span>Copy-Paste Text</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('manual')}
-            className={`pb-2.5 px-3 border-b-2 flex items-center gap-1.5 transition-all ${
-              activeTab === 'manual'
-                ? 'border-indigo-500 text-indigo-400'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Manual Form</span>
-          </button>
-        </div>
-
-        {/* Modal Content Area */}
-        <div className="p-5 flex-1 overflow-y-auto space-y-4">
-          {activeTab === 'sheets_csv' && (
-            <div className="space-y-4">
+            {activeTab === 'sheets_csv' && (
+              <div className="space-y-4">
               {/* Google Sheets URL Section */}
               <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
                 <label className="block text-xs font-bold text-slate-200 flex items-center justify-between">
@@ -661,27 +667,28 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-indigo-500"
                 />
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* Modal Footer */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950 flex items-center justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition-all"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleExecuteImport}
-            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5"
-          >
-            <CheckCircle className="w-3.5 h-3.5" />
-            <span>Confirm & Import</span>
-          </button>
-        </div>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
-    </div>
+
+      {/* Modal Footer */}
+      <div className="p-4 border-t border-slate-800/80 bg-slate-950/90 flex items-center justify-end gap-2 shrink-0">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 bg-slate-800/90 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleExecuteImport}
+          className="px-5 py-2 bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white rounded-xl text-xs font-bold glow-indigo-sm hover:glow-indigo transition-all duration-200 flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
+        >
+          <CheckCircle className="w-3.5 h-3.5" />
+          <span>Confirm & Import</span>
+        </button>
+      </div>
+    </ModalShell>
   );
 };
